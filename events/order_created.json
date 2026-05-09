@@ -1,0 +1,7 @@
+{
+  "customerId": "CUST-2044",
+  "items": [
+    { "sku": "SKU-123", "quantity": 2, "unitPrice": 59.99 },
+    { "sku": "SKU-991", "quantity": 1, "unitPrice": 149.0 }
+  ]
+}

@@ -1,0 +1,45 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: Serverless order intake and processing pipeline
+
+Globals:
+  Function:
+    Runtime: python3.11
+    Timeout: 15
+    MemorySize: 256
+
+Resources:
+  OrderTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: orderId
+          AttributeType: S
+      KeySchema:
+        - AttributeName: orderId
+          KeyType: HASH
+
+  CreateOrderFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: src/handlers/
+      Handler: create_order.lambda_handler
+      Environment:
+        Variables:
+          ORDER_TABLE_NAME: !Ref OrderTable
+      Events:
+        OrderApi:
+          Type: Api
+          Properties:
+            Path: /orders
+            Method: post
+
+  ProcessOrderFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: src/handlers/
+      Handler: process_order.lambda_handler
+      Environment:
+        Variables:
+          ORDER_TABLE_NAME: !Ref OrderTable
