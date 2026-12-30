@@ -13,6 +13,8 @@ Resources:
     Type: AWS::DynamoDB::Table
     Properties:
       BillingMode: PAY_PER_REQUEST
+      StreamSpecification:
+        StreamViewType: NEW_IMAGE
       AttributeDefinitions:
         - AttributeName: orderId
           AttributeType: S
@@ -25,6 +27,9 @@ Resources:
     Properties:
       CodeUri: src/handlers/
       Handler: create_order.lambda_handler
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref OrderTable
       Environment:
         Variables:
           ORDER_TABLE_NAME: !Ref OrderTable
@@ -40,6 +45,28 @@ Resources:
     Properties:
       CodeUri: src/handlers/
       Handler: process_order.lambda_handler
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref OrderTable
+        - SQSSendMessagePolicy:
+            QueueName: !GetAtt FailedOrderEvents.QueueName
+      Events:
+        OrderStream:
+          Type: DynamoDB
+          Properties:
+            Stream: !GetAtt OrderTable.StreamArn
+            StartingPosition: TRIM_HORIZON
+            BatchSize: 10
+            MaximumRetryAttempts: 3
+            BisectBatchOnFunctionError: true
+            DestinationConfig:
+              OnFailure:
+                Type: SQS
+                Destination: !GetAtt FailedOrderEvents.Arn
       Environment:
         Variables:
           ORDER_TABLE_NAME: !Ref OrderTable
+  FailedOrderEvents:
+    Type: AWS::SQS::Queue
+    Properties:
+      MessageRetentionPeriod: 1209600
